@@ -1,87 +1,111 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sun, Footprints, Timer, Smile } from 'lucide-react';
-import type { TimerPhase } from '../hooks/useTimer';
+import type { TargetAndTransition, Transition } from 'framer-motion';
+import { Sun, Footprints, Timer, Smile, Wind, Snowflake, Flame } from 'lucide-react';
+import clsx from 'clsx';
+import { formatHMS } from '../lib/date';
+import type { PhaseKind } from '../features/timer/phaseBuilders';
 
 interface Props {
-    phase: TimerPhase;
-    formatTime: (s: number) => string;
-    timeLeft: number;
+  kind: PhaseKind | 'IDLE';
+  remainingSec: number;
+  label?: string;
+  setIndex?: number;
+  totalSets?: number;
 }
 
-export const PhaseVisualizer = ({ phase, formatTime, timeLeft }: Props) => {
-    return (
-        <div className="flex flex-col items-center justify-center p-8 text-center">
-            <AnimatePresence mode="wait">
-                {phase === 'IDLE' && (
-                    <motion.div
-                        key="IDLE"
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 1.1 }}
-                        className="flex flex-col items-center gap-4"
-                    >
-                        <Smile className="w-24 h-24 text-relax-orange-400" />
-                        <h2 className="text-3xl font-light text-relax-orange-800">起きる準備は良いですか？</h2>
-                    </motion.div>
-                )}
+const tone: Record<PhaseKind | 'IDLE', string> = {
+  IDLE: 'text-relax-orange-400',
+  WAKE: 'text-relax-orange-500',
+  PREP: 'text-relax-orange-600',
+  WARMUP: 'text-relax-orange-400',
+  RUN: 'text-white drop-shadow-md',
+  WALK: 'text-relax-orange-100',
+  COOLDOWN: 'text-relax-orange-200',
+  DONE: 'text-relax-orange-700',
+};
 
-                {phase === 'WAKE' && (
-                    <motion.div
-                        key="WAKE"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="flex flex-col items-center gap-6"
-                    >
-                        <motion.div
-                            animate={{
-                                scale: [1, 1.2, 1],
-                                opacity: [0.8, 1, 0.8]
-                            }}
-                            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                        >
-                            <Sun className="w-32 h-32 text-relax-orange-500" />
-                        </motion.div>
-                        <h2 className="text-4xl font-medium text-warm-gray-900">おはようございます</h2>
-                        <p className="text-2xl text-relax-orange-600 font-light ml-2">{formatTime(timeLeft)}</p>
-                    </motion.div>
-                )}
+const Icon = ({ kind }: { kind: PhaseKind | 'IDLE' }) => {
+  switch (kind) {
+    case 'IDLE':
+      return <Smile className="w-24 h-24" />;
+    case 'WAKE':
+      return <Sun className="w-32 h-32" />;
+    case 'PREP':
+      return <Timer className="w-24 h-24" />;
+    case 'WARMUP':
+      return <Wind className="w-24 h-24" />;
+    case 'RUN':
+      return <Flame className="w-28 h-28" />;
+    case 'WALK':
+      return <Footprints className="w-24 h-24" />;
+    case 'COOLDOWN':
+      return <Snowflake className="w-24 h-24" />;
+    case 'DONE':
+      return <Smile className="w-28 h-28" />;
+  }
+};
 
-                {phase === 'PREP' && (
-                    <motion.div
-                        key="PREP"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -20 }}
-                        className="flex flex-col items-center gap-6"
-                    >
-                        <Timer className="w-24 h-24 text-relax-orange-600" />
-                        <h2 className="text-3xl font-medium text-warm-gray-800">準備の時間です</h2>
-                        <div className="text-6xl font-bold text-relax-orange-700 tracking-wider">
-                            {formatTime(timeLeft)}
-                        </div>
-                        <p className="text-warm-gray-500">ストレッチ、水分補給、着替えましょう</p>
-                    </motion.div>
-                )}
+const motionByKind: Partial<
+  Record<PhaseKind | 'IDLE', { animate: TargetAndTransition; transition: Transition }>
+> = {
+  WAKE: {
+    animate: { scale: [1, 1.15, 1], opacity: [0.85, 1, 0.85] },
+    transition: { duration: 4, repeat: Infinity, ease: 'easeInOut' },
+  },
+  RUN: {
+    animate: { y: [0, -6, 0] },
+    transition: { duration: 0.6, repeat: Infinity, ease: 'easeInOut' },
+  },
+  WALK: {
+    animate: { x: [0, 6, 0] },
+    transition: { duration: 1.2, repeat: Infinity, ease: 'easeInOut' },
+  },
+  PREP: {
+    animate: { rotate: [0, 360] },
+    transition: { duration: 24, repeat: Infinity, ease: 'linear' },
+  },
+};
 
-                {phase === 'RUN' && (
-                    <motion.div
-                        key="RUN"
-                        initial={{ opacity: 0, scale: 0.5 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="flex flex-col items-center gap-8"
-                    >
-                        <motion.div
-                            animate={{ x: [0, 10, 0] }}
-                            transition={{ duration: 1, repeat: Infinity }}
-                        >
-                            <Footprints className="w-32 h-32 text-orange-600" />
-                        </motion.div>
-                        <h2 className="text-5xl font-bold text-orange-600">いってらっしゃい！</h2>
-                        <p className="text-xl text-warm-gray-600">気持ちよく走れますように。</p>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </div>
-    );
+export const PhaseVisualizer = ({
+  kind,
+  remainingSec,
+  label,
+  setIndex,
+  totalSets,
+}: Props) => {
+  const m = motionByKind[kind];
+  return (
+    <div className="flex flex-col items-center justify-center gap-5 text-center">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={kind}
+          initial={{ opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 1.05 }}
+          transition={{ duration: 0.3 }}
+          className={clsx('flex flex-col items-center gap-4', tone[kind])}
+        >
+          <motion.div
+            animate={m?.animate}
+            transition={m?.transition}
+          >
+            <Icon kind={kind} />
+          </motion.div>
+          <h2 className="text-3xl font-medium">
+            {label ?? kind}
+          </h2>
+          {setIndex && totalSets && kind !== 'WARMUP' && kind !== 'COOLDOWN' && (
+            <div className="text-sm opacity-80">
+              セット {setIndex} / {totalSets}
+            </div>
+          )}
+          {kind !== 'IDLE' && kind !== 'DONE' && (
+            <div className="text-6xl font-light tabular-nums tracking-wider">
+              {formatHMS(remainingSec)}
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
 };
